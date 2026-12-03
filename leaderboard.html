@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Port Pixel Case Board</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: the detective agency's wall board, read from the back of the lab.
+IDEA: a chalk-and-brass case board pinned with team cards, ranked.
+PICTURE: the ranking itself, huge, gold for the top three.
+COLOUR and TYPE: same night navy and lamp gold as the game; Press Start 2P for ranks and times, Nunito for names.
+LAYOUT: ranking fills the screen; the code entry form sits in a slim column beside it; records below.
+*/
+:root{color-scheme:dark;--bg:#0b1220;--panel:#141d31;--panel2:#1b2640;--ink:#e9e2cf;--dim:#9aa6bf;--gold:#f2c66d;--rust:#d9573b;--ok:#7fd1a8;--line:#2b3754}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.4 "Nunito",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.px{font-family:"Press Start 2P",ui-monospace,monospace;font-weight:400}
+h1{font-size:clamp(20px,2.6vw,34px);color:var(--gold);margin:0;line-height:1.3}
+h2{font-size:14px;color:var(--gold);margin:0 0 12px;line-height:1.5}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:18px max(3vw,14px);border-bottom:3px solid var(--line);background:linear-gradient(#060b18,#101a30)}
+.status{color:var(--dim);font-size:16px}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;padding:18px max(3vw,14px)}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:3px solid var(--line);padding:16px;box-shadow:4px 4px 0 #000}
+button,input,textarea{font:inherit;color:inherit}
+button{font-weight:700;background:var(--panel2);border:3px solid var(--ink);padding:6px 14px;min-height:44px;cursor:pointer;box-shadow:3px 3px 0 #000}
+button.gold{background:var(--gold);color:#1a1420;border-color:#1a1420}
+button.ghost{background:transparent;border-color:var(--line);box-shadow:none}
+button.x{min-height:32px;padding:0 8px;font-size:14px;box-shadow:none;border-color:var(--line);background:transparent;color:var(--dim)}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+input,textarea{background:#0a0f1c;border:3px solid var(--line);padding:6px 10px;min-height:44px;width:100%;font-size:18px}
+label{display:block;color:var(--dim);margin:10px 0 4px;font-size:16px}
+.msg{min-height:28px;margin-top:8px}.bad{color:var(--rust)}.good{color:var(--ok)}
+.rank{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.rank li{display:grid;grid-template-columns:70px minmax(0,1fr) auto auto;gap:14px;align-items:center;background:var(--panel);border:3px solid var(--line);padding:10px 14px;box-shadow:4px 4px 0 #000}
+.rank li.g1,.rank li.g2,.rank li.g3{border-color:var(--gold)}
+.rank .n{font-family:"Press Start 2P";font-size:24px;color:var(--dim);text-align:center}
+.rank li.g1 .n,.rank li.g2 .n,.rank li.g3 .n{color:var(--gold)}
+.rank .team{font-size:clamp(22px,2.2vw,30px);font-weight:800;color:var(--ink);line-height:1.1}
+.rank .who{color:var(--dim);font-size:17px}
+.rank .prog{font-size:17px;font-weight:700;text-align:right;white-space:nowrap}
+.rank .t{font-family:"Press Start 2P";font-size:clamp(14px,1.6vw,20px);color:var(--gold);white-space:nowrap;text-align:right}
+.rank .sub{font-size:14px;font-weight:400;color:var(--dim)}
+@media(max-width:600px){.rank li{grid-template-columns:44px minmax(0,1fr)}.rank .prog,.rank .t{grid-column:2;text-align:left}.rank .n{font-size:16px}}
+.empty{color:var(--dim);padding:30px;text-align:center;border:3px dashed var(--line)}
+.rec{padding:0 max(3vw,14px) 30px}
+.rec textarea{font-size:14px;font-family:ui-monospace,monospace;min-height:150px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+details summary{cursor:pointer;color:var(--gold);font-family:"Press Start 2P";font-size:12px;padding:8px 0}
+</style>
+</head>
+<body>
+<header class="top"><h1>Port Pixel Case Board</h1><div class="status" id="status">Connecting...</div></header>
+<div class="main">
+  <section aria-label="Ranking"><ol class="rank" id="rank"></ol></section>
+  <aside class="card">
+    <h2>Submit a code</h2>
+    <form id="f" autocomplete="off">
+      <label for="team">Team name</label><input id="team" maxlength="24" required>
+      <label for="s1">Student 1</label><input id="s1" maxlength="40" required>
+      <label for="s2">Student 2</label><input id="s2" maxlength="40" required>
+      <label for="code">Progress code</label><input id="code" maxlength="20" required style="text-transform:uppercase" placeholder="10-ABC-2A-WXYZ">
+      <div class="row" style="margin-top:12px"><button class="gold" type="submit">Submit</button></div>
+      <p class="msg" id="msg" aria-live="polite"></p>
+    </form>
+    <p class="status">Ranked by levels solved, then steps, then score time (time + 2 min per hint, minus 3 min per Professor puzzle). Codes only work with the exact team and names typed in the game (capitals and spaces don't matter).</p>
+  </aside>
+</div>
+<section class="rec">
+  <details><summary>Pair records and export</summary>
+    <p class="status">One line per team: team, student 1, student 2, progress, score time, raw time, hints, Professor puzzles, last code, submitted.</p>
+    <textarea id="csv" readonly></textarea>
+    <div class="row" style="margin-top:10px"><button id="copy">Copy</button><span class="status" id="copyMsg"></span>
+      <button class="ghost" id="clear">Clear the board</button><span id="clearAsk" hidden><span class="bad">Delete every entry?</span> <button id="clearYes">Yes, delete all</button> <button class="ghost" id="clearNo">Cancel</button></span></div>
+  </details>
+</section>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+const fnv=s=>{let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0}return h>>>0};
+const ALPH='23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+const enc=(n,len)=>{n=Math.max(0,Math.floor(n));let o='';for(let i=0;i<len;i++){o=ALPH[n%31]+o;n=Math.floor(n/31)}return o};
+const dec=s=>{let n=0;for(const c of s){const i=ALPH.indexOf(c);if(i<0)return NaN;n=n*31+i}return n};
+const fmt=s=>{s=Math.max(0,Math.round(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
+const LEVELS=3;
+let entries={},db=null,local=false;
+
+function parse(team,s1,s2,raw){
+  const c=String(raw).toUpperCase().replace(/[\s-]/g,'').replace(/O/g,'0').replace(/[IL]/g,'1');
+  const m=c.match(/^(\d)(\d)([2-9A-Z]{3})([2-9A-Z])(\d)([2-9A-Z]{4})$/);
+  if(!m)return{err:'That code has the wrong shape. It looks like 10-ABC-2A-WXYZ.'};
+  const body=`${m[1]}${m[2]}-${m[3]}-${m[4]}${m[5]}`;
+  const names=[norm(s1),norm(s2)].sort().join('+');
+  if(enc(fnv(`${norm(team)}|${names}|${body}|PORTPIXEL`)%923521,4)!==m[6])return{err:'Code does not match this team and these names. Check the spelling matches the game.'};
+  const lv=+m[1],st=+m[2],secs=dec(m[3]),hints=dec(m[4]),prof=+m[5];
+  return{lv,st,secs,hints,prof,score:Math.max(0,secs+hints*120-prof*180),code:body+'-'+m[6]};
+}
+const better=(a,b)=>a.lv!==b.lv?a.lv>b.lv:a.st!==b.st?a.st>b.st:a.score<b.score;
+const progLabel=e=>e.lv>=LEVELS?'Case closed':e.lv>0&&e.st===0?`Level ${e.lv} solved`:`Level ${e.lv+1}, step ${e.st} of 5`;
+function sorted(){return Object.values(entries).sort((a,b)=>b.lv-a.lv||b.st-a.st||a.score-b.score)}
+function render(){
+  const list=sorted();
+  $('#rank').innerHTML=list.length?list.map((e,i)=>`<li class="g${i+1}"><span class="n">${i+1}</span><div><div class="team">${esc(e.team)}</div><div class="who">${esc(e.s1)} &amp; ${esc(e.s2)}</div></div><div class="prog">${esc(progLabel(e))}<div class="sub">${e.hints} hint${e.hints===1?'':'s'} · ${e.prof} Professor</div></div><div><div class="t">${fmt(e.score)}</div><div style="text-align:right"><button class="x" data-id="${esc(e.id)}" aria-label="Remove ${esc(e.team)}">remove</button></div></div></li>`).join(''):'<li class="empty">No codes yet. The first team to submit takes the top spot.</li>';
+  $('#rank').querySelectorAll('button.x').forEach(b=>b.onclick=()=>removeOne(b.dataset.id,b));
+  const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
+  $('#csv').value=['team,student_1,student_2,progress,score_time,raw_time,hints,professor,code,submitted'].concat(list.map(e=>[e.team,e.s1,e.s2,progLabel(e),fmt(e.score),fmt(e.secs),e.hints,e.prof,e.code,e.at].map(q).join(','))).join('\n');
+}
+function removeOne(id,b){
+  if(b.dataset.armed!=='1'){b.dataset.armed='1';b.textContent='sure?';setTimeout(()=>{if(b.isConnected){b.dataset.armed='';b.textContent='remove'}},3000);return}
+  if(db)db.collection('entries').doc(id).delete().catch(()=>status('Could not remove. Try again.'));
+  else{delete entries[id];saveLocal();render()}
+}
+const status=t=>$('#status').textContent=t;
+function saveLocal(){try{localStorage.setItem('pp_board',JSON.stringify(entries))}catch(e){}}
+function loadLocal(){try{entries=JSON.parse(localStorage.getItem('pp_board'))||{}}catch(e){entries={}}}
+
+$('#f').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const team=$('#team').value.trim(),s1=$('#s1').value.trim(),s2=$('#s2').value.trim();
+  const msg=$('#msg');msg.className='msg';
+  const r=parse(team,s1,s2,$('#code').value);
+  if(r.err){msg.textContent=r.err;msg.classList.add('bad');return}
+  const id=[norm(team),...[norm(s1),norm(s2)].sort()].join('-').slice(0,180)||'team';
+  const old=entries[id];
+  if(old&&!better(r,old)){msg.textContent='Saved already. This code is not better than '+team+'\'s current entry.';msg.classList.add('good');return}
+  const rec={id,team,s1,s2,...r,at:new Date().toLocaleString()};
+  try{
+    if(db)await db.collection('entries').doc(id).set(rec);else{entries[id]=rec;saveLocal();render()}
+    msg.textContent=`${team}: ${progLabel(r)}, score time ${fmt(r.score)}.`;msg.classList.add('good');
+    $('#code').value='';$('#team').value='';$('#s1').value='';$('#s2').value='';$('#team').focus();
+  }catch(err){msg.textContent=err&&err.code==='quota_exceeded'?'The board is full. Clear old entries.':'Could not save. Try again in a moment.';msg.classList.add('bad')}
+});
+$('#copy').onclick=async()=>{try{await navigator.clipboard.writeText($('#csv').value);$('#copyMsg').textContent='Copied.'}catch(e){$('#csv').select();$('#copyMsg').textContent='Selected. Press Ctrl+C to copy.'}};
+$('#clear').onclick=()=>{$('#clearAsk').hidden=false};
+$('#clearNo').onclick=()=>{$('#clearAsk').hidden=true};
+$('#clearYes').onclick=async()=>{$('#clearAsk').hidden=true;if(db){for(const id of Object.keys(entries)){try{await db.collection('entries').doc(id).delete()}catch(e){}}}else{entries={};saveLocal();render()}};
+
+render();
+(async()=>{
+  const framed=(()=>{try{return window.self!==window.top}catch(e){return true}})();
+  const LOCALMSG=framed?'Saving on this browser only (sign in to Claude to keep the board in your account).':'Saved in this browser. After class, open Pair records below and press Copy to keep a record.';
+  if(!framed){local=true;loadLocal();render();status(LOCALMSG);return}
+  let timer=setTimeout(()=>{if(!db){local=true;loadLocal();render();status(LOCALMSG)}},10000);
+  const cl=await (async()=>{for(let i=0;i<40;i++){if(window.claude&&window.claude.use)return window.claude;await new Promise(r=>setTimeout(r,250))}return null})();
+  try{db=cl?await cl.use('db'):null}catch(e){db=null}
+  if(!db){clearTimeout(timer);local=true;loadLocal();render();status(LOCALMSG);return}
+  const slow=setTimeout(()=>status('Board data is slow to load...'),10000);
+  clearTimeout(timer);
+  db.collection('entries').onSnapshot(snap=>{
+    entries={};snap.docs.forEach(d=>{const v=d.data();if(v&&v.team)entries[d.id]=Object.assign({},v,{id:d.id})});
+    render();if(!snap.metadata.fromCache){clearTimeout(slow);status(`${snap.size} team${snap.size===1?'':'s'} on the board · saved to your account`)}
+  },err=>{clearTimeout(slow);status('Lost connection to the board. Refresh the page.')});
+})();
+}
+</script>
+</body>
+</html>
